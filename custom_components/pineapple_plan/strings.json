@@ -8,7 +8,7 @@
           "adult1": "Adult 1 (works from home or the office)",
           "adult2": "Adult 2",
           "child1": "Child 1 (school, jiu jitsu, swimming)",
-          "child2": "Child 2 (daycare)",
+          "child2": "Child 2 (daycare, PT, OT)",
           "helpers": "Helpers outside the house"
         },
         "data_description": {
@@ -34,7 +34,12 @@
           "jj_days": "Jiu jitsu days",
           "default_jj_who": "Usually takes Child 1 to jiu jitsu",
           "swim_days": "Swimming days",
-          "default_swim_who": "Usually takes Child 1 to swimming"
+          "default_swim_who": "Usually takes Child 1 to swimming",
+          "pt_days": "Child 2 PT days",
+          "pt_time": "Usual PT time",
+          "pt_where": "PT usually happens at",
+          "ot_days": "Child 2 OT days",
+          "ot_time": "Usual OT time"
         }
       },
       "mealie": {
@@ -62,7 +67,7 @@
           "adult1": "Adult 1 (works from home or the office)",
           "adult2": "Adult 2",
           "child1": "Child 1 (school, jiu jitsu, swimming)",
-          "child2": "Child 2 (daycare)",
+          "child2": "Child 2 (daycare, PT, OT)",
           "helpers": "Helpers outside the house"
         }
       },
@@ -85,7 +90,12 @@
           "jj_days": "Jiu jitsu days",
           "default_jj_who": "Usually takes Child 1 to jiu jitsu",
           "swim_days": "Swimming days",
-          "default_swim_who": "Usually takes Child 1 to swimming"
+          "default_swim_who": "Usually takes Child 1 to swimming",
+          "pt_days": "Child 2 PT days",
+          "pt_time": "Usual PT time",
+          "pt_where": "PT usually happens at",
+          "ot_days": "Child 2 OT days",
+          "ot_time": "Usual OT time"
         }
       },
       "mealie": {
@@ -102,8 +112,12 @@
   },
   "entity": {
     "sensor": {
-      "open_spots": { "name": "Open spots" },
-      "dinner_tonight": { "name": "Dinner tonight" }
+      "open_spots": {
+        "name": "Open spots"
+      },
+      "dinner_tonight": {
+        "name": "Dinner tonight"
+      }
     }
   }
 }

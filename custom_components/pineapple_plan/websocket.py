@@ -17,11 +17,12 @@ from homeassistant.core import HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError, ServiceNotFound
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
 
-from .const import CONF_MEALIE_ENTRY, DOMAIN, SIGNAL_UPDATED
+from .const import CHORE_CHOICES, CONF_MEALIE_ENTRY, DOMAIN, SIGNAL_UPDATED
 from .plan import PlanData, PlanError
 
 PERSON = vol.Any(None, vol.All(str, vol.Length(max=80)))
 SHORT = vol.All(str, vol.Length(max=120))
+TIME = vol.All(str, vol.Match(r"^(\d{2}:\d{2})?$"))
 
 DAY_PATCH = vol.Schema(
     {
@@ -40,6 +41,13 @@ DAY_PATCH = vol.Schema(
         vol.Optional("jj_who"): PERSON,
         vol.Optional("swim"): bool,
         vol.Optional("swim_who"): PERSON,
+        vol.Optional("pt"): bool,
+        vol.Optional("pt_time"): TIME,
+        vol.Optional("pt_where"): vol.In(["home", "daycare"]),
+        vol.Optional("ot"): bool,
+        vol.Optional("ot_time"): TIME,
+        vol.Optional("chore_dishes"): vol.In(CHORE_CHOICES),
+        vol.Optional("chore_laundry"): vol.In(CHORE_CHOICES),
         vol.Optional("dinner_cook"): vol.In(["adult1", "adult2", "both", "none"]),
         vol.Optional("dinner_type"): vol.Any(None, vol.In(["mealie", "takeout", "other"])),
         vol.Optional("dinner_recipe_id"): vol.Any(None, SHORT),

@@ -33,10 +33,16 @@ from .const import (
     CONF_JJ_WHO,
     CONF_MEALIE_ENTRY,
     CONF_MEALIE_WRITE,
+    CONF_OT_DAYS,
+    CONF_OT_TIME,
+    CONF_PT_DAYS,
+    CONF_PT_TIME,
+    CONF_PT_WHERE,
     CONF_SCHOOL_DAYS,
     CONF_SWIM_DAYS,
     CONF_SWIM_WHO,
     CONF_WEEK_START,
+    CHORES,
     DAY_FIELDS,
     DEFAULT_COLORS,
     DEFAULTS,
@@ -60,6 +66,11 @@ class PlanError(Exception):
 def helper_key(name: str) -> str:
     """Stable key for a helper (an adult outside the household)."""
     return f"h_{slugify(name)}"
+
+
+def hhmm(value: Any) -> str:
+    """Times are kept as "HH:MM"; HA's time selector adds seconds."""
+    return str(value)[:5] if value else ""
 
 
 class PlanData:
@@ -156,6 +167,8 @@ class PlanData:
             "week_start": settings.get(CONF_WEEK_START, "sun"),
             "mealie": bool(settings.get(CONF_MEALIE_ENTRY)),
             "activities": {"jj": "Jiu jitsu", "swim": "Swimming"},
+            "therapies": {"pt": "PT", "ot": "OT"},
+            "chores": CHORES,
         }
 
     # ----- days -----------------------------------------------------------
@@ -172,6 +185,8 @@ class PlanData:
         daycare = wd in (s.get(CONF_DAYCARE_DAYS) or [])
         jj = wd in (s.get(CONF_JJ_DAYS) or [])
         swim = wd in (s.get(CONF_SWIM_DAYS) or [])
+        pt = wd in (s.get(CONF_PT_DAYS) or [])
+        ot = wd in (s.get(CONF_OT_DAYS) or [])
         return {
             "adult1_works": wd in (s.get(CONF_ADULT1_DAYS) or []),
             "adult1_hours": s.get(CONF_ADULT1_HOURS) or "",
@@ -188,6 +203,12 @@ class PlanData:
             "jj_who": self._default_person(s.get(CONF_JJ_WHO)) if jj else None,
             "swim": swim,
             "swim_who": self._default_person(s.get(CONF_SWIM_WHO)) if swim else None,
+            "pt": pt,
+            "pt_time": hhmm(s.get(CONF_PT_TIME)),
+            "pt_where": s.get(CONF_PT_WHERE) or "daycare",
+            "ot": ot,
+            "ot_time": hhmm(s.get(CONF_OT_TIME)),
+            **{field: "none" for field in CHORES},
             "dinner_cook": "none",
             "dinner_type": None,
             "dinner_recipe_id": None,
@@ -347,6 +368,14 @@ class PlanData:
         if kind == "other":
             return d.get("dinner_note") or "Something else"
         return None
+
+    def chore_people(self, d: dict[str, Any], field: str) -> list[str]:
+        who = d.get(field)
+        if who == "both":
+            return [ADULT1, ADULT2]
+        if who in (ADULT1, ADULT2):
+            return [who]
+        return []
 
     def cooks(self, d: dict[str, Any]) -> list[str]:
         if d.get("dinner_type") == "takeout":

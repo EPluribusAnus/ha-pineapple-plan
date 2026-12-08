@@ -18,6 +18,7 @@ from homeassistant.helpers.selector import (
     SelectSelectorMode,
     TextSelector,
     TextSelectorConfig,
+    TimeSelector,
 )
 
 from .const import (
@@ -40,6 +41,11 @@ from .const import (
     CONF_JJ_WHO,
     CONF_MEALIE_ENTRY,
     CONF_MEALIE_WRITE,
+    CONF_OT_DAYS,
+    CONF_OT_TIME,
+    CONF_PT_DAYS,
+    CONF_PT_TIME,
+    CONF_PT_WHERE,
     CONF_SCHOOL_DAYS,
     CONF_SWIM_DAYS,
     CONF_SWIM_WHO,
@@ -61,6 +67,7 @@ DAY_LABELS = [
     ("sat", "Saturday"),
 ]
 NO_MEALIE = "none"
+TIME_KEYS = (CONF_PT_TIME, CONF_OT_TIME)
 
 
 def _days_selector() -> SelectSelector:
@@ -157,8 +164,33 @@ def _defaults_schema(hass: HomeAssistant, current: dict[str, Any]) -> vol.Schema
             vol.Required(CONF_JJ_WHO, default=who(CONF_JJ_WHO)): driver,
             vol.Optional(CONF_SWIM_DAYS, default=s[CONF_SWIM_DAYS]): _days_selector(),
             vol.Required(CONF_SWIM_WHO, default=who(CONF_SWIM_WHO)): driver,
+            vol.Optional(CONF_PT_DAYS, default=s[CONF_PT_DAYS]): _days_selector(),
+            vol.Optional(CONF_PT_TIME, description=_suggest(s.get(CONF_PT_TIME))): TimeSelector(),
+            vol.Required(CONF_PT_WHERE, default=s[CONF_PT_WHERE]): SelectSelector(
+                SelectSelectorConfig(
+                    options=[
+                        SelectOptionDict(value="daycare", label="Daycare"),
+                        SelectOptionDict(value="home", label="Home"),
+                    ],
+                    mode=SelectSelectorMode.LIST,
+                )
+            ),
+            vol.Optional(CONF_OT_DAYS, default=s[CONF_OT_DAYS]): _days_selector(),
+            vol.Optional(CONF_OT_TIME, description=_suggest(s.get(CONF_OT_TIME))): TimeSelector(),
         }
     )
+
+
+def _suggest(value: Any) -> dict[str, Any] | None:
+    # Times have no default so they can be left blank.
+    return {"suggested_value": value} if value else None
+
+
+def _clean_defaults(user_input: dict[str, Any]) -> dict[str, Any]:
+    out = dict(user_input)
+    for key in TIME_KEYS:
+        out[key] = str(out.get(key) or "")[:5]
+    return out
 
 
 def _mealie_schema(hass: HomeAssistant, current: dict[str, Any]) -> vol.Schema | None:
@@ -209,7 +241,7 @@ class PineapplePlanConfigFlow(ConfigFlow, domain=DOMAIN):
 
     async def async_step_defaults(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         if user_input is not None:
-            self._data.update(user_input)
+            self._data.update(_clean_defaults(user_input))
             return await self.async_step_mealie()
         return self.async_show_form(step_id="defaults", data_schema=_defaults_schema(self.hass, self._data))
 
@@ -251,7 +283,7 @@ class PineapplePlanOptionsFlow(OptionsFlow):
 
     async def async_step_defaults(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         if user_input is not None:
-            self._data.update(user_input)
+            self._data.update(_clean_defaults(user_input))
             return await self.async_step_mealie()
         return self.async_show_form(step_id="defaults", data_schema=_defaults_schema(self.hass, self._data))
 

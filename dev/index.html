@@ -57,10 +57,11 @@ const helpers = [
   { key: 'h_uncle_ray', name: 'Uncle Ray', color: '#596628' },
 ];
 const weekdays = ['mon', 'tue', 'wed', 'thu', 'fri'];
-const settings = { week_start: 'sun', jj: ['mon', 'wed'], swim: ['tue', 'thu', 'sat'] };
+const settings = { week_start: 'sun', jj: ['mon', 'wed'], swim: ['tue', 'thu', 'sat'], pt: ['mon', 'thu'], ot: ['wed'] };
 
 const overrides = {
-  [plus(1)]: { dinner_type: 'mealie', dinner_cook: 'adult2', dinner_meal: 'Sheet-pan gnocchi', dinner_recipe_id: 'r1' },
+  [plus(0)]: { pt: true, pt_where: 'home', ot: true, chore_dishes: 'adult2', chore_laundry: 'adult1' },
+  [plus(1)]: { chore_dishes: 'adult1', chore_laundry: 'both', dinner_type: 'mealie', dinner_cook: 'adult2', dinner_meal: 'Sheet-pan gnocchi', dinner_recipe_id: 'r1' },
   [plus(2)]: { adult1_location: 'office', child1_pick: 'h_nana', child2_pick: 'h_nana', dinner_type: 'mealie', dinner_cook: 'both', dinner_meal: 'Chicken tikka masala', dinner_recipe_id: 'r2' },
   [plus(4)]: { child1_pick: null, child2_pick: null, swim_who: null, dinner_type: 'takeout', dinner_note: 'Thai' },
   [plus(5)]: { child1_school: false, dinner_type: 'other', dinner_note: 'Pizza at Nana’s' },
@@ -89,6 +90,9 @@ function defaults(dateIso) {
     child2_drop: school ? 'adult1' : null, child2_pick: school ? 'adult2' : null,
     jj: settings.jj.includes(wd), jj_who: settings.jj.includes(wd) ? 'adult1' : null,
     swim: settings.swim.includes(wd), swim_who: settings.swim.includes(wd) ? 'adult2' : null,
+    pt: settings.pt.includes(wd), pt_time: '10:30', pt_where: 'daycare',
+    ot: settings.ot.includes(wd), ot_time: '15:45',
+    chore_dishes: 'none', chore_laundry: 'none',
     dinner_cook: 'none', dinner_type: null, dinner_recipe_id: null, dinner_meal: '', dinner_note: '',
   };
 }

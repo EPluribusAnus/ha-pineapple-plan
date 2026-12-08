@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 DOMAIN = "pineapple_plan"
-VERSION = "0.2.3"
+VERSION = "0.3.0"
 
 SIGNAL_UPDATED = f"{DOMAIN}_updated"
 STORAGE_VERSION = 1
@@ -46,6 +46,11 @@ CONF_CHILD2_DROP = "default_child2_drop"
 CONF_CHILD2_PICK = "default_child2_pick"
 CONF_JJ_WHO = "default_jj_who"
 CONF_SWIM_WHO = "default_swim_who"
+CONF_PT_DAYS = "pt_days"
+CONF_PT_TIME = "pt_time"
+CONF_PT_WHERE = "pt_where"
+CONF_OT_DAYS = "ot_days"
+CONF_OT_TIME = "ot_time"
 CONF_MEALIE_ENTRY = "mealie_entry_id"
 CONF_MEALIE_WRITE = "mealie_write_back"
 
@@ -69,6 +74,11 @@ DEFAULTS = {
     CONF_CHILD2_PICK: NOBODY,
     CONF_JJ_WHO: NOBODY,
     CONF_SWIM_WHO: NOBODY,
+    CONF_PT_DAYS: [],
+    CONF_PT_TIME: "",
+    CONF_PT_WHERE: "daycare",
+    CONF_OT_DAYS: [],
+    CONF_OT_TIME: "",
     CONF_MEALIE_ENTRY: None,
     CONF_MEALIE_WRITE: False,
 }
@@ -90,10 +100,21 @@ DAY_FIELDS = [
     "jj_who",
     "swim",
     "swim_who",
+    "pt",
+    "pt_time",
+    "pt_where",
+    "ot",
+    "ot_time",
+    "chore_dishes",
+    "chore_laundry",
     "dinner_cook",
     "dinner_type",
     "dinner_recipe_id",
     "dinner_meal",
     "dinner_note",
 ]
+# Household chores the adults split up each day: field -> label.
+CHORES = {"chore_dishes": "Dishes", "chore_laundry": "Laundry"}
+CHORE_CHOICES = ["adult1", "adult2", "both", "none"]
+
 PERSON_FIELDS = ["child1_drop", "child1_pick", "child2_drop", "child2_pick", "jj_who", "swim_who"]

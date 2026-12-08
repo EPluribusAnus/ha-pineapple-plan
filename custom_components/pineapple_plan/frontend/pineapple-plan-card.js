@@ -4,7 +4,7 @@
  * over the websocket API.
  */
 
-const PP_VERSION = '0.2.3';
+const PP_VERSION = '0.3.0';
 
 /* ---------------------------------------------------------------- theme */
 
@@ -49,6 +49,13 @@ const weekStartOf = (s, ws) => {
   return isoOf(d);
 };
 const initials = (name) => (String(name || '?').trim().split(/\s+/).map((p) => p[0]).join('').slice(0, 2) || '?').toUpperCase();
+const fmtTime = (t, lang) => {
+  if (!t) return '';
+  const [h, m] = String(t).split(':').map(Number);
+  if (Number.isNaN(h)) return String(t);
+  return new Date(2000, 0, 1, h, m || 0).toLocaleTimeString(lang, { hour: 'numeric', minute: '2-digit' });
+};
+const DEFAULT_CHORES = { chore_dishes: 'Dishes', chore_laundry: 'Laundry' };
 const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 
 const ICON = {
@@ -68,6 +75,8 @@ const ICON = {
   search: '<circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/>',
   briefcase: '<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 13h18"/>',
   backpack: '<path d="M5 10a7 7 0 0 1 14 0v9a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2z"/><path d="M9 4.5V3h6v1.5M8.5 14h7v4h-7z"/>',
+  heart: '<path d="M12 20.5s-8-4.7-8-10.6A4.4 4.4 0 0 1 12 7.3a4.4 4.4 0 0 1 8 2.6c0 5.9-8 10.6-8 10.6z"/>',
+  sparkle: '<path d="M11 3l1.8 5.2L18 10l-5.2 1.8L11 17l-1.8-5.2L4 10l5.2-1.8z"/><path d="M19 14l.8 2.2L22 17l-2.2.8L19 20l-.8-2.2L16 17l2.2-.8z"/>',
   medal: '<circle cx="12" cy="15" r="6"/><path d="M8.5 10.2L6 3h4l2 4 2-4h4l-2.5 7.2"/>',
 };
 const icon = (name, size = 18, sw = 2) =>
@@ -250,7 +259,7 @@ const PORTAL_CSS = `
 .search{position:relative}
 .search svg{position:absolute;left:12px;top:14px;color:var(--pp-fa)}
 .search .inp{padding-left:38px}
-.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
 .stat{background:var(--pp-sk);border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:2px}
 .stat b{font-size:24px;font-weight:700;line-height:1.1}
 .stat span{font-size:12px;color:var(--pp-mu);line-height:1.3}
@@ -542,6 +551,21 @@ class PineapplePlanCard extends HTMLElement {
     return '';
   }
 
+  _chores() {
+    return this._cfg.chores || DEFAULT_CHORES;
+  }
+
+  _chorePeople(d, field) {
+    const v = d[field];
+    if (v === 'both') return ['adult1', 'adult2'];
+    if (v === 'adult1' || v === 'adult2') return [v];
+    return [];
+  }
+
+  _lang() {
+    return this._hass?.locale?.language;
+  }
+
   _cooks(d) {
     if (d.dinner_type === 'takeout') return [];
     if (d.dinner_cook === 'both') return ['adult1', 'adult2'];
@@ -568,15 +592,17 @@ class PineapplePlanCard extends HTMLElement {
     let runs = 0;
     let trips = 0;
     let dinners = 0;
+    let chores = 0;
     this._days.forEach((d) => {
       if (d.child1_school) runs += (d.child1_drop === key) + (d.child1_pick === key);
       if (d.child2_daycare) runs += (d.child2_drop === key) + (d.child2_pick === key);
       if (d.jj && d.jj_who === key) trips += 1;
       if (d.swim && d.swim_who === key) trips += 1;
       if (this._cooks(d).includes(key)) dinners += 1;
+      Object.keys(this._chores()).forEach((f) => { if (this._chorePeople(d, f).includes(key)) chores += 1; });
     });
     const tasks = this._tasks.filter((t) => t.who === key && !t.done).length;
-    return { runs, trips, dinners, tasks };
+    return { runs, trips, dinners, chores, tasks };
   }
 
   _dow(iso, long = false) {
@@ -720,12 +746,22 @@ class PineapplePlanCard extends HTMLElement {
     ].join('');
     const actRows = [d.jj ? act('Jiu jitsu', d.jj_who) : '', d.swim ? act('Swimming', d.swim_who) : ''].join('');
 
+    const ther = (label, time, where) => `<span class="row sb"><span class="t13">${label}${time ? ` <span style="font-weight:400">${esc(fmtTime(time, this._lang()))}</span>` : ''}</span>
+      ${where ? `<span class="loc ${where === 'home' ? 'home' : ''}">${where === 'home' ? `${icon('home', 14)}Home` : 'Daycare'}</span>` : ''}</span>`;
+    const therRows = [d.pt ? ther('PT', d.pt_time, d.pt_where) : '', d.ot ? ther('OT', d.ot_time, null) : ''].join('');
+
+    const choreRows = Object.entries(this._chores()).map(([f, label]) => {
+      const ppl = this._chorePeople(d, f);
+      return ppl.length ? `<span class="row sb"><span class="t13">${esc(label)}</span><span class="row" style="gap:4px">${ppl.map((k) => this._av(k)).join('')}</span></span>` : '';
+    }).join('');
+
     const sec = (key, label, aria, rows) => (rows
       ? `<button type="button" class="sec" data-action="edit" data-i="${i}" data-sec="${key}" aria-label="${aria} for ${esc(long)}"><span class="lbl">${label}</span>${rows}</button>`
       : '');
     const sections = sec('work', 'Work', 'Edit work', workRows)
       + sec(d.child1_school ? 'child1' : 'child2', 'School &amp; daycare', 'Edit school and daycare', kidRows)
-      + sec('acts', `${esc(c1.name)}’s activities`, 'Edit activities', actRows);
+      + sec('acts', `${esc(c1.name)}’s activities`, 'Edit activities', actRows)
+      + sec('therapy', `${esc(c2.name)}’s therapy`, 'Edit therapy', therRows);
 
     let dinner;
     if (d.dinner_type) {
@@ -754,6 +790,7 @@ class PineapplePlanCard extends HTMLElement {
       <button type="button" class="sec dn" data-action="edit" data-i="${i}" data-sec="dinner" aria-label="Edit dinner for ${esc(long)}">
         <span class="lbl">${icon('fork', 13, 2.2)}Dinner</span>${dinner}
       </button>
+      ${sec('chores', 'Chores', 'Edit chores', choreRows)}
       <div class="tasks"><span class="lbl">Tasks</span>${taskHtml}</div>
     </div>`;
   }
@@ -865,6 +902,12 @@ class PineapplePlanCard extends HTMLElement {
       <input id="${id}" class="inp" type="text" data-change="set" data-scope="${scope}" data-field="${field}" data-focus="${id}" value="${esc(value)}" placeholder="${esc(placeholder)}"></div>`;
   }
 
+  _time(scope, field, value, label) {
+    const id = `pp-${scope}-${field}`;
+    return `<div class="field"><label class="flabel" for="${id}">${esc(label)}</label>
+      <input id="${id}" class="inp" type="time" data-change="set" data-scope="${scope}" data-field="${field}" data-focus="${id}" value="${esc(value || '')}"></div>`;
+  }
+
   _section(key, title, items, avKey) {
     const hl = this._ui.focusSec === key ? ' hl' : '';
     return `<section class="esec${hl}" data-esec="${key}"><div class="esec-h">${avKey ? this._av(avKey, 28, avKey.startsWith('child')) : ''}<h3 class="disp">${esc(title)}</h3></div>${items.join('')}</section>`;
@@ -900,6 +943,17 @@ class PineapplePlanCard extends HTMLElement {
       c2.push(this._picker(S, 'child2_pick', d.child2_pick, drivers, 'Pick-up'));
     }
 
+    const ther = [this._toggle(S, 'pt', d.pt, 'PT', 'Yes', 'No')];
+    if (d.pt) {
+      ther.push(this._time(S, 'pt_time', d.pt_time, 'PT time'));
+      ther.push(this._seg(S, 'pt_where', d.pt_where, [['home', 'Home'], ['daycare', 'Daycare']], 'Where?'));
+    }
+    ther.push(this._toggle(S, 'ot', d.ot, 'OT', 'Yes', 'No'));
+    if (d.ot) ther.push(this._time(S, 'ot_time', d.ot_time, 'OT time'));
+
+    const choreOpts = [['adult1', m.adult1.name], ['adult2', m.adult2.name], ['both', 'Both'], ['none', 'Nobody']];
+    const chores = Object.entries(this._chores()).map(([f, label]) => this._seg(S, f, d[f] || 'none', choreOpts, label));
+
     const takeout = d.dinner_type === 'takeout';
     const mealie = this._cfg.mealie;
     const dinner = [this._seg(S, 'dinner_type', d.dinner_type, [['mealie', mealie ? 'From Mealie' : 'Home-cooked'], ['takeout', 'Takeout'], ['other', 'Other']], 'What’s for dinner?')];
@@ -925,7 +979,9 @@ class PineapplePlanCard extends HTMLElement {
         this._section('child1', m.child1.name, c1, 'child1'),
         this._section('acts', `${m.child1.name}’s activities`, acts, 'child1'),
         this._section('child2', m.child2.name, c2, 'child2'),
+        this._section('therapy', `${m.child2.name}’s therapy`, ther, 'child2'),
         this._section('dinner', 'Dinner', dinner),
+        this._section('chores', 'Chores', chores),
       ].join(''),
       foot: '<span class="note">Changes save as you go.</span><button type="button" class="btn" data-action="close">Done</button>',
     });
@@ -979,7 +1035,7 @@ class PineapplePlanCard extends HTMLElement {
       const l = this._loadFor(me.key);
       const isAdult = me.key === 'adult1' || me.key === 'adult2';
       const stats = isAdult
-        ? [[l.runs, 'school run', 'school runs'], [l.trips, 'activity trip', 'activity trips'], [l.dinners, 'dinner to cook', 'dinners to cook']]
+        ? [[l.runs, 'school run', 'school runs'], [l.trips, 'activity trip', 'activity trips'], [l.dinners, 'dinner to cook', 'dinners to cook'], [l.chores, 'chore', 'chores']]
         : [[l.tasks, 'task', 'tasks']];
       top = `<div style="display:flex;flex-direction:column;gap:4px"><span class="disp" style="font-size:18px;font-weight:700">Hi ${esc(me.name)}</span>
         <span style="font-size:14px;color:var(--pp-mu)">Here’s what’s yours this week.</span></div>
@@ -992,6 +1048,7 @@ class PineapplePlanCard extends HTMLElement {
         if (l.runs) parts.push(plural(l.runs, 'school run', 'school runs'));
         if (l.trips) parts.push(plural(l.trips, 'activity', 'activities'));
         if (l.dinners) parts.push(plural(l.dinners, 'dinner', 'dinners'));
+        if (l.chores) parts.push(plural(l.chores, 'chore', 'chores'));
         if (l.tasks) parts.push(plural(l.tasks, 'task', 'tasks'));
         if (!parts.length && k.startsWith('h_')) return '';
         return `<div class="prow">${this._av(k, 36)}<div><div class="prow-n">${esc(this._name(k))}</div><div class="prow-s">${parts.length ? parts.join(' · ') : 'Nothing assigned'}</div></div></div>`;
@@ -1540,6 +1597,15 @@ class PineapplePlanTodayCard extends PineapplePlanCard {
         acts.map(([l, w]) => `${l}: ${this._name(w) || 'nobody yet'}`).join(', '), '', 'acts');
     }
 
+    const ther = [];
+    if (d.pt) ther.push(['PT', d.pt_time, d.pt_where]);
+    if (d.ot) ther.push(['OT', d.ot_time, null]);
+    if (ther.length) {
+      const bits = ther.map(([l, t, w], idx) => `${idx ? '<span class="sep"></span>' : ''}<span>${l}</span>${t || w ? `<span class="mini">${esc([fmtTime(t, lang), w === 'home' ? 'at home' : w ? 'at daycare' : ''].filter(Boolean).join(' · '))}</span>` : ''}`);
+      fact('heart', `${this._av('child2', 22, true)}${bits.join('')}`,
+        `${m.child2.name} therapy: ${ther.map(([l, t, w]) => [l, fmtTime(t, lang), w].filter(Boolean).join(' ')).join(', ')}`, '', 'therapy');
+    }
+
     const work = [];
     if (d.adult1_works) work.push(`${this._av('adult1', 22)}<span>${esc(d.adult1_hours || 'Working')}</span>${d.adult1_location ? `<span class="loc ${d.adult1_location}" style="display:inline-flex;color:var(--pp-${d.adult1_location === 'home' ? 'hm' : 'of'})" title="${d.adult1_location === 'home' ? 'Working from home' : 'In the office'}">${icon(d.adult1_location, 15)}</span>` : ''}`);
     if (d.adult2_works) work.push(`${this._av('adult2', 22)}<span>${esc(d.adult2_hours || 'Working')}</span>`);
@@ -1552,6 +1618,12 @@ class PineapplePlanTodayCard extends PineapplePlanCard {
         `Dinner: ${this._mealText(d)}`, 'dn', 'dinner');
     } else {
       fact('fork', '<span class="plan">Plan dinner</span>', 'Plan dinner', 'dn', 'dinner');
+    }
+
+    const chores = Object.entries(this._chores()).map(([f, l]) => [l, this._chorePeople(d, f)]).filter(([, p]) => p.length);
+    if (chores.length) {
+      fact('sparkle', chores.map(([l, p], idx) => `${idx ? '<span class="sep"></span>' : ''}<span>${esc(l)}</span>${p.map((k) => this._av(k, 22)).join('')}`).join(''),
+        `Chores: ${chores.map(([l, p]) => `${l} ${p.map((k) => this._name(k)).join(' and ')}`).join(', ')}`, '', 'chores');
     }
 
     if (facts.length === 1) facts.unshift(`<button type="button" class="fact" ${editAttr}><span class="f-ic">${icon('calendar', 17)}</span><span class="f-b mini">Nothing else scheduled</span></button>`);

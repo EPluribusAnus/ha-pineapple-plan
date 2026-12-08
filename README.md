@@ -5,6 +5,8 @@ A Home Assistant integration and dashboard card for planning the family's week t
 - **Work:** whether each adult works, their hours, and whether Adult 1 is home or at the office.
 - **School & daycare:** whether there's school or daycare, and who handles each drop-off and pick-up.
 - **Activities:** jiu jitsu and swimming, and who's taking them.
+- **Therapy for Child 2:** PT (with a time, at home or at daycare) and OT (with a time).
+- **Chores:** who's doing the dishes and the laundry each day (Adult 1, Adult 2, both, nobody).
 - **Dinner:** who's cooking (Adult 1, Adult 2, both, nobody) and what it is: a recipe from Mealie, takeout (no cook needed), or something else.
 - **Tasks:** a task inbox for to-dos without a day. Drag them onto a day (or tap one to pick a day and a person) and check them off.
 
@@ -19,7 +21,7 @@ Helpers outside the household (grandparents, sitters…) can be assigned drop-of
 Then go to **Settings → Devices & services → Add integration → Pineapple Plan**:
 
 1. **Your household:** pick the Home Assistant person for each role and list any helpers.
-2. **A typical week:** which day the week starts, work days and hours, school, daycare and activity days, and who usually handles each run. Every day starts from these defaults, so you only change the exceptions.
+2. **A typical week:** which day the week starts, work days and hours, school, daycare and activity days, and who usually handles each run, plus Child 2's usual PT and OT days and times. Existing setups can add these from the integration's **Configure** button. Every day starts from these defaults, so you only change the exceptions.
 3. **Dinner recipes:** shown only if the Mealie integration is set up.
 
 Change any of this later with **Configure** on the integration.
@@ -58,7 +60,7 @@ summary: household
 
 The card lays itself out by its own width: one day at a time on a phone (swipe, or use the arrows), 3 or 5 days on mid-size screens (scrolls continuously), and the whole week on wide screens. On tablets and desktops the task inbox is a collapsible sidebar, closed by default.
 
-Each day only shows what applies (who's working, school or daycare runs, activities). Tap the date or any section to plan the day, including turning things back on. Tapping a section opens the editor scrolled to that part (work, a child's school or daycare run, activities or dinner) with it outlined. **+ Task** on a day opens the inbox so you can pick an existing task or type a new one for that day. Dragging tasks onto a day works too.
+Each day only shows what applies (who's working, school or daycare runs, activities). Tap the date or any section to plan the day, including turning things back on. Tapping a section opens the editor scrolled to that part (work, a child's school or daycare run, activities, therapy, dinner or chores) with it outlined. **+ Task** on a day opens the inbox so you can pick an existing task or type a new one for that day. Dragging tasks onto a day works too.
 
 ### Today
 
@@ -69,7 +71,7 @@ type: custom:pineapple-plan-today-card
 weather_entity: weather.home
 ```
 
-It shows the date, each child's school or daycare run with who's dropping off and picking up, activities and who's taking them, who's working and when (and whether Adult 1 is home or at the office), dinner and who's cooking, and that day's tasks, which you can check off. Anything that still needs someone shows a **Who?** chip, and the header counts open spots. Only what applies that day is shown.
+It shows the date, each child's school or daycare run with who's dropping off and picking up, activities and who's taking them, Child 2's PT and OT times, who's working and when (and whether Adult 1 is home or at the office), dinner and who's cooking, who's on dishes and laundry, and that day's tasks, which you can check off. Anything that still needs someone shows a **Who?** chip, and the header counts open spots. Only what applies that day is shown.
 
 Tap any line to open that day's editor at that section, or a task to edit it.
 
